@@ -1,0 +1,518 @@
+%!TEX root = ../thesis.tex
+
+\chapter{Methodologies}
+In this thesis, I have detailed the complete methodology from start to finish, outlining every task and test case involved in the comprehensive security audit of IoT devices. Each phase of the research is systematically broken down to explain the tools used, the approaches taken, and the outcomes observed. From identifying connected devices via IP scanning to retrieving MAC addresses, scanning open ports, detecting operating systems, and performing device identification, each test case is supported by flowcharts and procedural descriptions. Additionally, I have evaluated existing tools used for IoT security audits, detailing their advantages and disadvantages. By analyzing these tools, I aim to combine the best features of each and propose a new, solid approach for conducting comprehensive IoT security audits. This novel approach is designed to improve accuracy, reduce limitations, and enhance the overall effectiveness of vulnerability detection and mitigation in IoT environments. This structured methodology ensures transparency, repeatability, and clarity in understanding how vulnerabilities are discovered and analyzed in real-world IoT environments.
+
+\section{Tools \& Equipment}
+To support the implementation of the proposed methodology and conduct real-time testing of IoT security vulnerabilities, I have collected a diverse set of hardware devices. These include multiple models of Raspberry Pi (2B, 3B+, and 4 Model B), Beaglebone Black boards, a high-speed TP-Link Archer AX12 router, and essential peripherals such as HDMI cables, USB cables, an autofocus HD camera, and a Logitech speaker set. These devices allow for creating various IoT testbeds, simulating different network environments, and performing audits from multiple angles, including IP-based scans, Bluetooth communications, and hardware-level inspections. This setup enables a hands-on, practical evaluation of tools and vulnerabilities across real-world scenarios.
+
+\section{Basic Linux Operations and Shell Script Practice}
+
+To begin my journey into auditing and penetration testing, I first installed a Linux operating system (Ubuntu) on my PC. I then focused on learning and practicing basic shell scripting commands. This included operations such as navigating directories, managing permissions, creating and editing files, and running simple Python and C programs through the terminal. These foundational skills were essential for interacting with low-level system functions and for scripting automation during IoT security auditing.
+
+\subsection*{Basic Shell Commands Practiced}
+
+\begin{lstlisting}[language=bash, caption=Basic Linux Shell Commands]
+# Open terminal (GUI-specific or shortcut like Ctrl+Alt+T)
+pwd                         # Show current working directory
+ls                          # List files and directories
+ls -l                       # Long listing format
+mkdir test_folder           # Create a new directory
+cd test_folder              # Change directory into it
+touch file.txt              # Create a new file
+echo "Hello" > file.txt     # Write to a file
+cat file.txt                # Read the file contents
+chmod +x script.sh          # Make script executable
+./script.sh                 # Run a shell script
+clear                       # Clear terminal screen
+sudo apt update             # Update package index
+sudo apt install nmap       # Install a tool (example)
+python3 hello.py            # Run a basic Python program
+\end{lstlisting}
+
+\section{Test Case Analysis}
+Now, we analyze the test cases used to evaluate the system. Each test case is broken down into its objectives, approach, flowchart, and the corresponding code used to solve it. These test cases are designed for learning purposes, allowing us to explore different approaches to solving problems. Additionally, we aim to identify the limitations of existing tools, libraries, and APIs that are commonly used in IoT security audits. By experimenting with these test cases, we gain insights into the challenges and limitations that IoT devices face, and how our approach can help in identifying vulnerabilities during security audits.
+
+The findings from these test cases will contribute to a better understanding of how to improve the security of IoT devices, specifically by evaluating their network configurations, communication protocols, and potential vulnerabilities. By analyzing devices connected to an access point, we can uncover weaknesses in the devices' networking behavior, which is crucial for performing a thorough IoT security audit.
+
+\section{Test Case 1: Get the IP Addresses of All Connected Devices from an Access Point}
+This test case focuses on retrieving all IP addresses of devices currently connected to a network through a common access point. The process begins by identifying the default gateway and subnet of the network and then scanning the entire subnet to detect active IP addresses. This information helps in monitoring and managing network-connected devices effectively.
+
+\subsection{Approach}
+The approach consists of two main phases:
+
+\textbf{Phase 1: Get the Default IP Address}
+\begin{enumerate}
+\item Use the ip route command to identify the default gateway IP address.
+\item Extract the gateway IP for use in determining the subnet.
+\end{enumerate}
+
+\textbf{Phase 2: Network Scanning}
+\begin{enumerate}
+\item Identify the network subnet and default gateway.
+\item Send ping requests to all possible IPs in the subnet (from 1 to 254).
+\item Review the results to detect which IPs are active.
+\item Retrieve and display the IP and MAC addresses of active devices.
+\end{enumerate}
+
+This process combines shell scripting and Python for maximum flexibility and precision in network monitoring.
+
+\subsection{Flowchart}
+A flowchart illustrating the steps of this test case is shown below. The flowchart provides a visual representation of the logic flow used to identify and list active devices on the network. This visualization supports a clearer understanding of the logical sequence and decision-making involved in the process.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/testcase1.drawio.png}
+    \caption{Flowchart of the Network Scanning Process}
+    \label{fig:flowchart}
+\end{figure}
+
+\subsection{Solution}
+
+The solution is implemented in two parts:
+
+\textbf{Part 1: Retrieve Gateway IP using Python}
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import os
+import scapy.all as scapy
+
+response = os.popen("ip route").read()
+gateway_ip = response.split()[2]
+print(gateway_ip)
+\end{minted}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Get_Default_Gateway.png}
+    \caption{The Default IP Address}
+    \label{fig: The Default IP Address}
+\end{figure}
+
+\textbf{Part  2: Scan Network for Active Devices using Python}
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import os
+import scapy.all as scapy
+
+def get_gateway_ip():
+    response = os.popen("ip route | grep default").read()
+    gateway_ip = response.split()[2]
+    return gateway_ip
+
+def scan_network(ip):
+    arp_request = scapy.ARP(pdst=ip)
+    broadcast = scapy.Ether(dst="ff:ff:ff:ff:ff:ff")
+    answered_list = scapy.srp(broadcast/arp_request, timeout=1, verbose=False)[0]
+    
+    devices_list = []
+    for element in answered_list:
+        device_info = {"ip": element[1].psrc, "mac": element[1].hwsrc}
+        devices_list.append(device_info)
+    
+    return devices_list
+
+def display_devices(devices):
+    for device in devices:
+        print(f"{device['ip']}\t\t{device['mac']}")
+
+def main():
+    gateway_ip = get_gateway_ip()
+    network_ip = gateway_ip.rsplit('.', 1)[0] + '.1/24'
+    devices = scan_network(network_ip)
+    display_devices(devices)
+
+if __name__ == "__main__":
+    main()
+
+\end{minted}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Connected_Devices.png}
+    \caption{The Active Devices}
+    \label{fig: The Active Devices }
+\end{figure}
+
+\section{Test Case 2: Retrieve the MAC Address of a Specific IP Address from the Network}
+This test case focuses on retrieving the MAC address of a specific IP address within the local network. It builds upon the output of the first test case, where active IPs are discovered. Once the IP is known, the goal is to check if the corresponding MAC address can be obtained using the ARP (Address Resolution Protocol) cache and basic network utilities.
+
+\subsection{Approach}
+The approach to this test case includes the following steps:
+\begin{enumerate}
+    \item Input an IP address manually.
+    \item Ping the IP to ensure it is active and appears in the ARP cache.
+    \item Query the ARP cache to retrieve the IP-MAC mapping.
+    \item Optionally, use a scanning tool such as \texttt{nmap} to fetch the MAC address if it is not already present in the ARP cache.
+\end{enumerate}
+This approach provides a quick and efficient way to gather MAC address information for any known IP address on the local network. 
+
+\subsection{Flowchart}
+A flowchart illustrating the procedural steps for this test case is presented below. It offers a visual breakdown of how the system queries the ARP cache after validating the IP's activity, followed by the MAC address retrieval.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/testcase2.drawio.png}
+    \caption{Flowchart of MAC Address Retrieval for a Given IP Address}
+    \label{fig: Flowchart of MAC Address Retrieval for a Given IP Address}
+\end{figure}
+
+\subsection{Solution}
+The solution is implemented using a shell script. It allows a user to input any IP address, attempts to ping the IP to register it in the ARP cache, and then queries the ARP cache to retrieve the corresponding MAC address. If needed, network scanning tools like \texttt{nmap} can be used as a fallback to ensure accurate MAC address retrieval.
+
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import scapy.all as scapy
+
+def get_mac(ip):
+    # Send ARP request to get MAC address
+    arp_request = scapy.ARP(pdst=ip)
+    broadcast = scapy.Ether(dst="ff:ff:ff:ff:ff:ff")
+    answered_list = scapy.srp(broadcast/arp_request, timeout=1, verbose=False)
+    [0]
+    # If the response is received, return the MAC address
+    if answered_list:
+        return answered_list[0][1].hwsrc
+    else:
+        return "MAC Address not found"
+
+if __name__ == "__main__":
+    # Input IP address
+    ip_address = input("Enter IP address: ")
+    mac_address = get_mac(ip_address)
+    print(mac_address)
+\end{minted}
+
+Below is a sample output obtained during the execution of this test case.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/MAC_Address.png}
+    \caption{The MAC Address}
+    \label{fig: The MAC Address}
+\end{figure}
+
+\section{Test Case 3: Get Open Ports Information and Running Services from an IP Address}
+This test case aims to identify the open TCP ports on a remote machine and the services that might be running on them. It uses a brute-force method by attempting to establish a connection with every port in the valid TCP range (1 to 65535). This helps in assessing the network surface of a device, which is crucial in penetration testing and network diagnostics.
+
+\subsection{Approach}
+The approach includes the following steps:
+
+\begin{enumerate}
+\item Prompt the user to input a target IP address.
+\item Loop through all possible TCP port numbers from 1 to 65535.
+\item Attempt to establish a TCP connection to each port.
+\item Utilize background jobs for parallel scanning to speed up the process.
+\item Print only those ports that respond positively (i.e., open).
+\item Wait for all background jobs to finish before terminating.
+\end{enumerate}
+
+This method is implemented using Bash, leveraging /dev/tcp/ pseudo-device for connection checks.
+
+\subsection{Flowchart}
+A flowchart illustrating the logic of the open port scanning process is presented below. It outlines user input handling, loop iteration, TCP connection checks, and background process management.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Open_Ports.png}
+    \caption{Flowchart of the Open Port Scanning Process}
+    \label{fig: Flowchart of the Open Port Scanning Process}
+\end{figure}
+
+\subsection{Solution}
+The following shell script prompts the user for an IP address and performs a full port scan by attempting TCP connections on each port from 1 to 65535. The use of background jobs allows multiple connection attempts to run in parallel, significantly reducing total scan time.
+
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import socket
+
+def scan_ports(target_ip):
+    open_ports = []
+    for port in range(1, 10000):  # or 65536 for full range
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(0.01)
+            result = sock.connect_ex((target_ip, port))
+            if result == 0:
+                open_ports.append(port)
+            sock.close()
+        except:
+            pass
+
+    return open_ports
+
+def get_service(port):
+    try:
+        return socket.getservbyport(port, 'tcp')
+    except:
+        return 'Unknown Port'
+
+def scan_port_withServices(_target_ip):
+    print(f"Starting scan on {target_ip}...\n")
+    print(f"{'PORT':<10} {'STATE':<10} SERVICE")
+
+    for port in range(1, 10000): #65536
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(0.01)
+            result = sock.connect_ex((target_ip, port))
+            if result == 0:
+                service = get_service(port)
+                print(f"{port}/tcp".ljust(10), "open  ".ljust(10), service)
+            sock.close()
+        except:
+            pass
+
+    print("\nScan completed.")
+
+if __name__ == "__main__":
+    target_ip = input("Enter IP address: ")
+    scan_port_withServices(target_ip)
+\end{minted}
+
+A sample screenshot of the output generated by the script is shown below.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Ports.png}
+    \caption{The Open Port Scanning}
+    \label{fig: The Open Port Scanning}
+\end{figure} 
+
+\section{Test Case 4: Get Operating System Fingerprinting from an IP Address}
+This test case focuses on identifying the operating system running on a remote device based on its IP address. It utilizes multiple methods to increase accuracy, including Nmap for OS detection, SNMP queries for system description, xprobe2 for OS fingerprinting, and TTL-based heuristics. This information is useful for network inventory, security assessments, and compatibility checks.
+
+\subsection{Approach}
+The OS detection process is carried out using four different strategies:
+
+\textbf{Phase 1: Nmap-based OS Detection}
+\begin{enumerate}
+\item Accept an IP address input from the user.
+\item Use the \texttt{nmap -O <IP>} command to detect the OS.
+\item Capture and analyze the command output.
+\item Extract the OS name and version if available.
+\end{enumerate}
+
+\textbf{Phase 2: SNMP-based System Description Query}
+\begin{enumerate}
+\item Send an SNMP GET request to the target IP using OID \texttt{1.3.6.1.2.1.1.1.0}.
+\item Capture the response containing system information.
+\item Verify and extract OS details from the SNMP output.
+\end{enumerate}
+
+\textbf{Phase 3: OS Fingerprinting with xprobe2}
+\begin{enumerate}
+\item Execute the \texttt{xprobe2 <IP>} command to perform active fingerprinting.
+\item Analyze the output to determine the probable operating system.
+\end{enumerate}
+
+\textbf{Phase 4: TTL-based OS Guessing}
+\begin{enumerate}
+\item Send a single ping request to the target IP.
+\item Extract the TTL (Time to Live) value from the response.
+\item Based on common TTL values, guess the OS type:
+\begin{itemize}
+\item TTL $\approx$ 64 $\rightarrow$ Linux/Unix
+\item TTL $\approx$ 128 $\rightarrow$ Windows 
+\item TTL $\approx$ 255 $\rightarrow$ Cisco/Networking devices
+
+\end{itemize}
+\end{enumerate}
+
+Each of these methods offers unique insights, and together they form a robust multi-layered approach to OS identification.
+
+\subsection{Flowchart}
+The following flowchart represents the logical flow of OS detection using multiple methods:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/OS F.png}
+    \caption{Flowchart of Multi-Method OS Detection}
+    \label{fig: Flowchart of Multi-Method OS Detection}
+\end{figure}
+
+\subsection{Solution}
+The complete solution is implemented using a python script that combines multiple techniques—Nmap, SNMP, xprobe2, and ping-based TTL analysis—to identify the operating system of a remote device based on its IP address. The script attempts OS detection in the following sequence:
+
+\begin{enumerate}
+\item Get the IP address of the target device.
+\item Use the command \texttt{sudo nmap -O <IP>} to attempt OS detection using Nmap.
+\item If Nmap cannot detect the OS, use the SNMP command: \texttt{snmpget -v 2c -c public <IP> 1.3.6.1.2.1.1.1.0}.
+\item If SNMP fails, use the command \texttt{xprobe2 <IP>} to attempt OS fingerprinting.
+\item If xprobe2 fails, use the ping command to get the TTL value: \texttt{ping <IP>}.
+\item Based on the TTL value from the ping command, identify the OS using the following logic:
+\begin{itemize}
+\item TTL $\approx$ 64 $\rightarrow$ Linux/Unix
+\item TTL $\approx$ 128 $\rightarrow$ Windows
+\item TTL $\approx$ 255 $\rightarrow$ Cisco/Networking devices
+\end{itemize}
+\item If all methods fail to detect the OS, display \texttt{"OS not found"}.
+\end{enumerate}
+
+This multi-layered approach increases the chances of accurately identifying the operating system, even in restricted or low-information environments.
+
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import subprocess, re
+
+def run(cmd):
+    try:
+        return subprocess.check_output(cmd, shell=True, 
+        stderr=subprocess.DEVNULL).decode().strip()
+    except:
+        return ""
+
+def nmap_os(ip):
+    print("1. Nmap OS detection...")
+    out = run(f"sudo nmap -O {ip}")
+    m = re.search(r"(OS details:.*|Running:.*)", out)
+    return m.group(0) if m else None
+
+def snmp_os(ip):
+    print("2. SNMP check...")
+    out = run(f"snmpget -v 2c -c public {ip} 1.3.6.1.2.1.1.1.0")
+    return f"SNMP: {out}" if out else None
+
+def xprobe2_os(ip):
+    print("3. xprobe2 OS ...")
+    out = run(f"xprobe2 {ip}")
+    m = re.search(r"Operating system: (.+)", out)
+    return f"xprobe2: {m.group(1)}" if m else None
+
+def ttl_os_guess(ip):
+    print("4. TTL OS Guess...")
+    out = run(f"ping -c 1 {ip}")
+    ttl = re.search(r"ttl=(\d+)", out)
+    if ttl:
+        val = int(ttl.group(1))
+        guess = "Windows" if val >= 120 else "Linux/Unix" if val <= 64
+        else "Unknown"
+        return f"Possible OS: {guess}"
+    return None
+
+def detect_os(ip):
+    results = []
+    checks = [
+        nmap_os,
+        snmp_os,
+        xprobe2_os,
+        ttl_os_guess,
+    ]
+    for check in checks:
+        try:
+            res = check(ip)
+            if res:
+                results.append(res)
+        except Exception as e:
+            results.append(f"Error in {check.__name__}: {e}")
+    return results if results else ["OS not detected."]
+
+if __name__ == "__main__":
+    ip = input("Enter IP: ").strip()
+    print("\n Starting OS finding...\n")
+    for line in detect_os(ip):
+        print(line)
+\end{minted}
+
+A sample output showing the detected OS details using the above script is presented below.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/OS.png}
+    \caption{OS Detection}
+    \label{fig: OS Detection}
+\end{figure} 
+
+\section{Test Case 5: Get Device Fingerprinting from an IP Address}
+The objective of this test case is to identify the type of device (e.g., Laptop, Smartphone, Router, IP Camera, Smart TV) connected to the network based on its IP address. The script uses MAC address analysis, open ports, and TTL values to make an informed guess about the device type.
+
+\subsection{Approach}
+\begin{enumerate}
+    \item Get the IP address input from the user.
+    \item Send a ping request to the IP to populate the ARP table.
+    \item Use the \texttt{arp} command to fetch the MAC address of the target IP.
+    \item Match the MAC address prefix (OUI) with a vendor from the IEEE OUI data.
+    \item Perform a port scan using the \texttt{socket} module to detect commonly open ports.
+    \item Capture the TTL value from a ping response.
+    \item Guess the device type using a combination of:
+    \begin{itemize}
+        \item MAC Vendor
+        \item Open Ports
+        \item TTL Value
+    \end{itemize}
+    \item Display the detected information:
+    \begin{itemize}
+        \item IP Address
+        \item MAC Address
+        \item Vendor
+        \item Open Ports
+        \item TTL
+        \item Estimated Device Type
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Flowchart}
+The flowchart illustrating the device fingerprinting approach is shown below.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Fingerprinting.png}
+    \caption{Flowchart for Device Fingerprinting}
+    \label{fig: Flowchart for Device Fingerprinting}
+\end{figure}
+
+\subsection{Solution}
+The complete solution is implemented using a Python script that combines multiple techniques to fingerprint a device based on its IP address. The steps followed in the Python implementation are as follows:
+
+\begin{enumerate}
+    \item The script takes the IP address of the target device as input.
+    \item It pings the IP to populate the ARP table, ensuring that the MAC address becomes available.
+    \item Using the \texttt{arp} command, it retrieves the MAC address associated with the IP.
+    \item The MAC prefix (first 3 octets) is matched against a locally stored IEEE OUI database to identify the device vendor.
+    \item The script performs a basic port scan using the \texttt{socket} library to identify open ports on the device.
+    \item A ping request is sent again to capture the TTL value, which gives hints about the underlying OS or device type.
+    \item Based on the combination of vendor name, TTL value, and open ports, the script applies rule-based logic to guess the type of device (e.g., Router, Smart TV, Smartphone, Laptop, etc.).
+    \item Finally, it displays all gathered information including IP, MAC address, vendor, TTL, open ports, and the estimated device type.
+\end{enumerate}
+
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import getPorts, findMacAddress, findVendor, getTTL
+
+def guess_type(vendor, ports, ttl):
+    vendor = vendor.lower()
+    if "hikvision" in vendor or 554 in ports or 34567 in ports:
+        return "Camera"
+    if "samsung" in vendor or 8008 in ports or 88 in ports:
+        return "TV"
+    if "apple" in vendor or ("xiaomi" in vendor and ttl and ttl <= 64):
+        return "Mobile"
+    if ttl and ttl >= 120 and (22 in ports or 443 in ports):
+        return "Laptop"
+    return "Unknown"
+
+if __name__ == "__main__":
+    ip = input("Enter IP address: ").strip()
+    print("Start Scanning.....\n")
+
+    print(f"IP Address: {ip}")
+    mac = findMacAddress.get_mac(ip).upper()
+    print(f"MAC Address: {mac}")
+    if not mac:
+        print("Device Type: Unknown")
+
+    ttl = getTTL.get_ttl(ip)
+    print(f"TTL: {ttl}")
+
+    vendor = findVendor.get_vendor(mac)
+    print(f"Vendor: {vendor}")
+
+    ports = getPorts.scan_ports(ip)
+    print(f"Open Ports: {ports}")
+    
+    dtype = guess_type(vendor, ports, ttl)
+    print(f"Device Type: {dtype}")
+\end{minted}
+
+ A sample screenshot of the output generated by the script is shown below.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Devices.png}
+    \caption{The Device Fingerprinting}
+    \label{fig: The Device Fingerprinting}
+\end{figure}

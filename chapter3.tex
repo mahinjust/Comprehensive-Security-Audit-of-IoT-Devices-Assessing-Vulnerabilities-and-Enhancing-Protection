@@ -1,0 +1,181 @@
+%!TEX root = ../thesis.tex
+
+\chapter{Integration of Nmap Commands for Automated Network Device Scanning and Service Detection}
+
+\section{Introduction}
+In this chapter, we focus on the integration of various network scanning functionalities into a single cohesive script. The task was to automate the process of identifying network device details, such as IP address, MAC address, vendor, TTL, operating system, open ports, running services, and device type. 
+
+The initial requirement was to use Nmap for port scanning and service detection. However, instead of manually running multiple Nmap commands, we integrated them into a Python-based script that automates this process. The user simply provides an IP address, and the script returns all relevant network information, streamlining the process of device identification and network management.
+
+\section{Objectives of the Task}
+The primary objectives of this task were:
+\begin{itemize}
+    \item Integrating Nmap commands to perform automated network scanning and service detection.
+    \item Gathering essential device information such as IP address, MAC address, vendor, TTL, operating system, open ports, and device type.
+    \item Combining multiple scanning functionalities into a single script for ease of use, allowing the user to input an IP address and obtain comprehensive results.
+    \item Displaying the results in a clean and well-organized format that highlights the key information about the network device.
+\end{itemize}
+
+\section{Solution}
+To address these requirements, we developed a solution consisting of two Python scripts:
+\begin{itemize}
+    \item \texttt{getPorts.py}: This script was responsible for performing the Nmap scan for open ports, detecting services running on those ports, and gathering the necessary information (e.g., port number, service type, version).
+    \item \texttt{all.py}: This script integrates the functions from \texttt{getPorts.py} with additional functionality to gather MAC address, TTL, vendor information, and operating system using other libraries. The results are then presented to the user in a user-friendly format.
+\end{itemize}
+
+The flow of the script is as follows:
+\begin{enumerate}
+    \item The user inputs an IP address.
+    \item The script retrieves the MAC address, TTL, vendor, and operating system information.
+    \item The script then runs the Nmap scan to identify open ports and detect running services.
+    \item The results, including open ports, services, and device type, are displayed in a clean, tabular format.
+\end{enumerate}
+
+\section{Implementation}
+The task was implemented by integrating various test cases into a single script. The key tasks involved:
+\begin{enumerate}
+    \item Using Nmap commands to scan the target IP for open ports and detect services.
+    \item Parsing and filtering the Nmap output to ensure that only the essential information (scan report, open ports, and service details) was displayed.
+    \item Displaying the results in a structured, tabular format that includes port, state, service, and version details.
+    \item Returning device details (such as MAC, vendor, OS, and device type) alongside the Nmap results for a complete network profile.
+\end{enumerate} 
+
+\subsection{Code Explanation}
+The solution was split into two Python scripts, with the following functionality:
+\begin{itemize}
+    \item The \texttt{getPorts.py} script performs the Nmap scan for open ports and services. It also filters the output to display only the relevant details, such as open ports and associated services.
+    \item The \texttt{all.py} script collects all device information (e.g., MAC address, TTL, vendor) and then uses \texttt{getPorts.py} to run the port scan and display the results in a user-friendly manner.
+\end{itemize} 
+
+\subsection{Code and Output}
+The \texttt{getPorts.py} script
+
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import subprocess
+
+def run_command(command):
+    try:
+        # Run the command and capture output
+        result = subprocess.run(command, stdout=subprocess.PIPE, 
+        stderr=subprocess.PIPE, text=True)
+        return result.stdout
+    except Exception as e:
+        return f"Error running command: {e}"
+
+def scan_ports(target_ip):
+    # Run command for open ports and version detection
+    output = run_command(["nmap", "-sV", target_ip])
+
+    open_ports = []
+    filtered_output = []
+
+    # First, keep the scan report, host status, and closed ports summary
+    for line in output.splitlines():
+        if "Nmap scan report for" in line or "Host is up" in line 
+        or "Not shown" in line:
+            filtered_output.append(line)
+
+    # Add the headers to the table
+    filtered_output.append(f"{'PORT':<10} {'STATE':<10} {'SERVICE':<20} 
+    {'VERSION':<50}")
+
+    # Now keep only the open ports and services in a tabular format
+    for line in output.splitlines():
+        if "/tcp" in line and "open" in line:
+            port_info = line.split()
+            port = port_info[0]  # Keep full port (e.g., 2000/tcp)
+            service = port_info[2]
+            version = " ".join(port_info[3:])
+
+            open_ports.append(port)
+            # Format the output in a tabular format with fixed column widths
+            filtered_output.append(f"{port:<10} {'open':<10} {service:<20}
+            {version:<50}")
+
+    # Return open ports and formatted table output
+    return open_ports, '\n'.join(filtered_output)
+\end{minted}
+
+The \texttt{all.py} script
+
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import subprocess
+
+import getDefaultGetway
+import findMacAddress
+import findVendor
+import getPorts
+import getOS
+import getTTL
+import getDeviceType
+
+if __name__ == "__main__":
+    ip = input("Enter IP address: ").strip()
+    print("Start Scanning.....\n")
+
+    print(f"IP Address: {ip}")
+    
+    try:
+        mac = findMacAddress.get_mac(ip).upper()
+        print(f"MAC Address: {mac}")
+    except Exception as e:
+        print(f"Error finding MAC address: {e}")
+
+    try:
+        ttl = getTTL.get_ttl(ip)
+        print(f"TTL: {ttl}")
+    except Exception as e:
+        print(f"Error finding TTL: {e}")
+
+    try:
+        vendor = findVendor.get_vendor(mac)
+        print(f"Vendor: {vendor}")
+    except Exception as e:
+        print(f"Error finding vendor information: {e}")
+
+    try:
+        os = getOS.detect_os(ip)
+        print(f"Operating System: {os}")
+    except Exception as e:
+        print(f"Error detecting OS: {e}")
+
+    try:
+        # Get open ports and filtered Nmap output (tabular format)
+        open_ports, output = getPorts.scan_ports(ip)
+        print(f"Open Ports: {open_ports}")
+        print("\nService Detection:")
+        print(output)  # This prints the cleaned, 
+        formatted table of open ports and services
+    except Exception as e:
+        print(f"Error scanning ports: {e}")
+
+    try:
+        dtype = getDeviceType.guess_type(open_ports)
+        print(f"Device Type: {dtype}")
+    except Exception as e:
+        print(f"Error detecting device type: {e}")
+
+    print("\nMade by Md. Ashav Noman Mahin.")
+\end{minted}
+
+The script outputs the following information after scanning the given IP address:
+\begin{itemize}
+    \item IP address
+    \item MAC address
+    \item TTL
+    \item Vendor information
+    \item Operating system
+    \item Open ports and services detected by Nmap
+    \item Device type inferred from open ports
+\end{itemize}
+
+Below is an example of the output produced by the script after scanning a given IP address on my dormitory device.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/code dorm router.png}
+    \caption{Checking on Dormitory Device}
+    \label{fig: Checking on Dormitory Device}
+\end{figure}
+
+The task successfully integrates Nmap commands for automated port scanning and service detection into a single Python script. The result is a clean and efficient tool that allows network administrators to quickly obtain crucial network device information, including MAC address, TTL, vendor, operating system, open ports, services, and device type. This integrated solution provides an easy way to scan devices on a network and retrieve essential information without the need for manual Nmap command execution.

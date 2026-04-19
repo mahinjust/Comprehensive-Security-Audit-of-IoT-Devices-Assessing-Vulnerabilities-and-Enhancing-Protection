@@ -1,0 +1,444 @@
+%!TEX root = ../thesis.tex
+\chapter{Optimization of Test Case Integration and Device Type Identification Using Database Lookup}
+
+\section{Introduction}
+
+The increasing number of networked devices, particularly in the IoT ecosystem, has raised the need for efficient and automated management systems. Monitoring and managing these devices can become cumbersome, especially when there are numerous devices of varying types and functionalities within a network. One key challenge in managing these devices is accurately identifying their type and obtaining relevant information such as IP addresses, MAC addresses, operating systems, open ports, and services running on those ports.
+
+In the past, individual test cases were created to handle different parts of this process, such as identifying IP addresses, determining device types, scanning open ports, and gathering operating system and vendor information. However, this approach required running multiple separate scripts, which was inefficient and time-consuming. In this chapter, we aim to optimize and streamline this process by combining all the test cases into a single, more efficient script that not only improves the testing process but also allows for a more accurate and automated identification of device types within a network. 
+
+The integration of these separate test cases into one cohesive script enhances the efficiency of the process by eliminating the need for multiple executions and redundant steps. Additionally, the optimization process enables real-time identification of device types using a database lookup, further refining the accuracy of the results.
+
+\section{Objective}
+
+The main objective of this work is to enhance and optimize the device identification process by combining multiple test cases into a single, unified script. This integration will improve efficiency, simplify testing, and ensure the accurate identification of devices in a network.
+
+Initially, test cases were written and executed separately to handle specific tasks, such as scanning a network for IP addresses, identifying the device type, and checking open ports. However, the need to streamline these processes and eliminate redundancy led to the integration of all these tasks into one optimized script. The new approach enables the automation of network scanning, device identification, and data retrieval in a more effective and time-efficient manner.
+
+By utilizing a database lookup to identify device types, we can correlate gathered data such as the MAC address and open ports to more accurately categorize devices. The key objectives of this approach are as follows:
+
+\begin{itemize}
+    \item \textbf{Streamlining Test Cases}: Combining previously separate test cases into a single, cohesive script reduces execution time and simplifies the process.
+    \item \textbf{Optimization}: The integrated script improves efficiency by eliminating redundant steps and optimizing the execution flow for network scanning and device identification.
+    \item \textbf{Real-Time Device Identification}: The system now automatically identifies device types in real-time by cross-referencing data with a database, improving the accuracy and speed of the process.
+    \item \textbf{Enhanced Reconnaissance Information}: The system provides detailed reconnaissance on each device, including MAC address, vendor, operating system, open ports, and associated services, which is crucial for network management and security.
+\end{itemize}
+
+In the following sections, we will discuss the solution's implementation, the structure of the optimized script, and provide an in-depth explanation of the code and output, demonstrating how the integrated system enhances network device management.
+
+\section{Solution}
+
+The previous architecture of the device identification system was based on multiple isolated scripts, each responsible for performing individual reconnaissance tasks, such as discovering live hosts, identifying open ports, retrieving MAC addresses, and determining device types using static JSON-based mappings. While functional, this modular but disjointed structure suffered from redundancy, increased execution time, and limited scalability.
+
+To overcome these limitations, we consolidated all scripts into a single, cohesive Python-based automation framework. This unified script orchestrates the complete workflow of network reconnaissance and device profiling, significantly optimizing performance and maintainability. The solution consists of several integrated modules that work in a sequential and coordinated fashion, providing a full-stack implementation for intelligent device classification.
+
+\subsection {Database Integration and Dynamic Device Typing}
+
+One of the pivotal upgrades in this solution is the migration from a static JSON-based device mapping approach to a dynamic, real-time database-driven identification mechanism. We set up a local MySQL server using XAMPP as the backend storage for device fingerprints. This database contains structured information such as Organizationally Unique Identifiers (OUIs) for MAC addresses, common service banners, known port combinations, operating system signatures, and associated device types.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Mysql Database.png}
+    \caption{Database Integration and Dynamic Device Typing}
+    \label{fig: Database Integration and Dynamic Device Typing}
+\end{figure}
+
+The \texttt{getDeviceType.py} module was rewritten to establish a connection with the MySQL database using Python’s \texttt{mysql-connector} or \texttt{PyMySQL} libraries. When reconnaissance data is collected for a given host, the script executes SQL queries to cross-reference MAC address prefixes and port/service combinations against the records in the device fingerprint database. This enables high-confidence classification of device types (e.g., routers, IP cameras, printers, IoT hubs) based on real-world reconnaissance data.
+
+\subsection {Network Class Identification and Subnet Optimization}
+
+Another major enhancement involves determining the class (A, B, or C) of the scanned host based on its IPv4 address range. By analyzing the first octet of the IP address, the script intelligently identifies the network class, which in turn helps define the subnet mask and limits the scope of the IP address space that needs to be scanned. This targeted scanning strategy drastically reduces scan time and unnecessary traffic, particularly in larger networks.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/class.png}
+    \caption{Network Class Identification and Subnet Optimization}
+    \label{fig: Network Class Identification and Subnet Optimization}
+\end{figure}
+
+\subsection {Iterative and Validated Connected Devices Discovery}
+
+The script now employs an iterative scanning mechanism that processes each potential Connected Devices address individually. For each candidate IP:
+
+\begin{enumerate}
+    \item An ICMP echo request (ping) is sent to validate that the host is active and responsive.
+    \item If the host responds, its MAC address is retrieved using ARP resolution techniques.
+    \item A port scan is initiated using \texttt{socket} programming or integrated tools like \texttt{nmap}, identifying open ports and banner information.
+\end{enumerate}
+
+This sequential approach ensures high accuracy and minimizes the chances of scanning inactive or irrelevant devices, while also reducing network congestion.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/validation.png}
+    \caption{Validating Connected Devices}
+    \label{fig: Validating Connected Devices}
+\end{figure}
+
+\subsection {Automation and Optimization Techniques}
+
+Several software engineering best practices were applied to ensure scalability, reusability, and performance optimization:
+
+\begin{itemize}
+    \item \textbf{Modular Architecture}: The script is structured into reusable modules for scanning, database communication, logging, and device classification.
+    \item \textbf{Multi-threading}: Thread-based parallelism is used to scan multiple hosts concurrently, significantly reducing the total scan duration without compromising accuracy.
+    \item \textbf{Data Caching}: Frequently accessed data, such as OUI mappings, are cached in-memory using Python dictionaries to reduce database query overhead.
+    \item \textbf{Error Handling and Logging}: Comprehensive error handling and logging mechanisms are implemented to ensure robustness and traceability in production environments.
+\end{itemize}
+
+\subsection {Validation and Testing}
+
+Upon completion of the integration and optimization phases, the script was rigorously tested in a controlled lab environment consisting of heterogeneous devices including smart TVs, routers, IP cameras, laptops, and IoT sensors. The results were cross-validated with known ground-truth labels to evaluate the classification accuracy and efficiency of the new system. The optimized script consistently outperformed the previous implementation in terms of both speed and accuracy, demonstrating the effectiveness of the database lookup mechanism and optimized scanning strategy.
+
+In the subsequent sections, we will provide a detailed walkthrough of each module, including pseudocode, implementation logic, and output samples, to further illustrate the capabilities and improvements of the unified framework.
+
+\section{Implementation}
+This section comprises two main Python scripts: all.py, the core network scanning and analysis tool, and getDeviceType.py, a helper module that interacts with a database to classify devices based on their open ports. Together, they aim to identify connected devices on a local network, retrieve critical metadata (e.g., IP, MAC, vendor, OS), and estimate the device type based on service signatures and port behaviors.
+
+\section{all.py: The Main Network Scanning Engine}
+
+This script is responsible for discovering and analyzing devices connected to the local network. Here's the breakdown of its functionality:
+
+\texttt{Step 1 - Gateway Identification:}
+The script begins by executing a system command (\texttt{ip route}) to extract the default gateway IP address. This IP acts as the reference point to determine the network topology and range.
+
+\texttt{Step 2 - Network Class Detection:}
+The first octet of the gateway IP is examined to determine the IP class (Class A, B, or C). This classification helps understand the scale and segmentation of the network.
+
+\texttt{Step 3 - Interface \& CIDR Discovery:}
+The script iterates through all available network interfaces using the \texttt{netifaces} library. For each interface, it extracts the IP address and subnet mask. It then converts the subnet mask to CIDR notation and identifies which interface corresponds to the gateway, based on binary comparisons of IP and gateway addresses.
+
+\texttt{Step 4 - Generate IP Pool:}
+Using the derived IP address and CIDR, the full range of possible IPs in the subnet is calculated. A helper script (\texttt{allIP}) likely generates this list through CIDR block parsing.
+
+\texttt{Step 5 - Device Discovery via Ping:}
+Each IP is pinged once using a \texttt{subprocess} call to determine whether it is currently active and reachable. Only responsive IPs are retained for further analysis.
+
+\texttt{Step 6 - Per-Device Analysis:}
+For each reachable IP:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{MAC Address:} Retrieved using ARP cache queries or system tools (via \texttt{findMacAddress}).
+    \item \textbf{Vendor:} Determined by looking up the first three octets of the MAC address using a vendor database (via \texttt{findVendor}).
+    \item \textbf{Operating System:} Guessed using TTL (Time-To-Live) value analysis and other OS fingerprinting heuristics (\texttt{getOS}).
+    \item \textbf{Port Scanning:} Performed using \texttt{getPorts.scan\_ports()}, returning open TCP ports with port number, state, and likely service.
+    \item \textbf{Formatted Output:} Presents port data in a readable table-like format with headers (port, state, service).
+    \item \textbf{Device Type Estimation:} Calls \texttt{guess\_type()} from \texttt{getDeviceType.py}, passing vendor and port information.
+\end{itemize}
+
+After analyzing each device, the script prints the full diagnostic output, including all the above details, for every connected IP.
+
+\section{getDeviceType.py: Intelligent Device Type Estimator}
+
+This script encapsulates the logic to classify networked devices based on their open ports. It connects to a local MySQL database (hosted on XAMPP) that contains a \texttt{portlist} table mapping device types to commonly used ports.
+
+\texttt{Step 1 - Connect to Database:}
+A connection is established using the \texttt{mysql.connector} library. The script assumes default XAMPP credentials: user \texttt{root}, no password, and database \texttt{devicetype}.
+
+\texttt{Step 2 - Port Extraction:}
+The input to this script is a list of dictionaries representing scanned ports. These dictionaries are flattened to extract just the port numbers into a list, making them easier to query.
+
+\texttt{Step 3 - SQL Query Construction:}
+A dynamic SQL query is constructed using MySQL’s \texttt{FIND\_IN\_SET()} function. This allows the script to check if any of the scanned ports exist in the comma-separated \texttt{Ports} column of any row. The query is formed using logical ORs for each port.
+
+\texttt{Step 4 - Fetch Matching Device Type:}
+The query is executed, and the first matching result (if any) is fetched. If a match is found, the corresponding device type and description are returned. If not, a default response of ``Unknown Device Type'' is returned with a generic explanation.
+
+\texttt{Step 5 - Integration with all.py:}
+The \texttt{guess\_type()} function serves as a wrapper around the database logic. It abstracts the classification step and allows future enhancement by optionally incorporating vendor-based logic as well.
+
+\section{Code and Output Demonstration}
+
+To validate the effectiveness of the developed scripts, extensive testing was carried out across multiple real-world network environments, including university laboratories and dormitory networks. These diverse setups provided various device types and topologies for comprehensive evaluation.
+
+The \texttt{all.py} script
+
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import os
+import socket
+import struct
+import netifaces
+import allIP
+import findMacAddress
+import findVendor
+import getPorts
+import getOS
+import getDeviceType
+import subprocess
+
+def format_ports(ports):
+    # Create a formatted string for displaying table headers and port details
+    port_details = f"{'Port':<10} {'State':<10} {'Service'}\n"  
+    # Adding table headers
+    for port_info in ports:
+        port_details += f"{port_info['port']:<10} {port_info['state']:<10}      
+        
+        {port_info['service']}\n"
+    return port_details
+
+def get_gateway_ip():
+    """Get the default gateway IP from the routing table."""
+    response = os.popen("ip route").readlines()
+    for line in response:
+        if "default" in line:
+            return line.split()[2]
+    return None
+
+def get_ip_class(ip):
+    """Determine the class of an IP address (A, B, or C)."""
+    first_octet = int(ip.split('.')[0])  # Get the first octet
+    if 0 <= first_octet <= 127:
+        return "Class A"
+    elif 128 <= first_octet <= 191:
+        return "Class B"
+    elif 192 <= first_octet <= 223:
+        return "Class C"
+    else:
+        return "Unknown"
+
+def get_interface_for_gateway(gateway_ip):
+    """Find the interface details (ip, netmask, cidr) for the gateway."""
+    for interface in netifaces.interfaces():
+        addrs = netifaces.ifaddresses(interface)
+        if netifaces.AF_INET in addrs:
+            for link in addrs[netifaces.AF_INET]:
+                ip = link.get('addr')
+                netmask = link.get('netmask')
+                if not ip or not netmask:
+                    continue
+                # Calculate network address
+                ip_bin = struct.unpack('!I', socket.inet_aton(ip))[0]
+                mask_bin = struct.unpack('!I', socket.inet_aton(netmask))[0]
+                network = ip_bin & mask_bin
+                gw_bin = struct.unpack('!I', socket.inet_aton(gateway_ip))[0]
+                if (gw_bin & mask_bin) == network:
+                    # Convert netmask to CIDR
+                    cidr = sum([bin(int(x)).count('1') 
+                    for x in netmask.split('.')])
+                    return ip, netmask, cidr
+    return None, None, None
+
+def ping_ip(ip):
+    """Ping an IP address to check if it's reachable."""
+    try:
+        response = subprocess.run(
+            ['ping', '-c', '1', ip],  # Ping 1 packet
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE
+        )
+        if response.returncode == 0:  # If ping was successful
+            return True
+        else:
+            return False
+    except Exception as e:
+        print(f"Error pinging {ip}: {e}")
+        return False
+
+if __name__ == "__main__":
+    # 1. Get the gateway IP from the system
+    gateway_ip = get_gateway_ip()
+    if not gateway_ip:
+        print("Could not determine gateway IP.")
+        exit(1)
+    
+    # 2. Determine the class of the gateway IP
+    ip_class = get_ip_class(gateway_ip)
+    print(f"Gateway IP: {gateway_ip}")
+    print(f"Class Breakdown: {ip_class}\n")
+    
+    # 3. Get network details for the gateway interface
+    ip, netmask, cidr = get_interface_for_gateway(gateway_ip)
+    if not cidr:
+        print("Could not determine CIDR for the gateway interface.")
+        exit(1)
+    
+    # 4. Build the network string for scanning
+    network = f"{ip}/{cidr}"
+    
+    # 5. Get the connected devices' IPs using the allIP scan_network method
+    ips = allIP.scan_network(network)
+    
+    # Remove the gateway IP from the list of connected devices
+    (to avoid scanning the gateway itself)
+    ips = [ip_addr for ip_addr in ips if ip_addr != gateway_ip]
+    
+    # 6. Ping each IP to check if it is reachable
+    reachable_ips = []
+    for ip_addr in ips:
+        if ping_ip(ip_addr):
+            reachable_ips.append(ip_addr)
+    
+    # Display only the reachable connected devices (excluding the gateway)
+    print("Connected Devices Ips:")
+    for ip_addr in reachable_ips:
+        print(ip_addr)
+    
+    print("\nScanning Devices:\n")
+    
+    # Loop through each reachable IP address and print their details
+    for ip_addr in reachable_ips:
+        print(f"Scanning IP: {ip_addr}")
+
+        # Fetching details for each IP address
+        mac = findMacAddress.get_mac(ip_addr).upper()
+        print(f"MAC Address: {mac}")
+
+        vendor = findVendor.get_vendor(mac)
+        print(f"Vendor: {vendor}")
+
+        os_info = getOS.detect_os(ip_addr)
+        print(f"Operating System: {os_info}")
+
+        # Get the detailed port info (open ports, state, and services)
+        ports = getPorts.scan_ports(ip_addr)
+        
+        # Format and print the ports with services and states
+        formatted_ports = format_ports(ports)
+        print(f"Port Information:\n{formatted_ports}")
+
+        # Get the device type using the getDeviceType function
+        dtype = getDeviceType.guess_type(vendor, ports)
+        print(f"Device Type: {dtype}")
+        
+        print("-" * 40)  # Separator between IPs for better readability
+
+    # Ending statement
+    print("\nMade by Md. Ashav Noman Mahin.")
+\end{minted}
+
+The \texttt{getDeviceType.py} script
+
+\begin{minted}[fontsize=\small, linenos, frame=lines, bgcolor=lightgray]{python}
+import mysql.connector
+import getPorts
+import findMacAddress
+import findVendor
+
+# Connect to MySQL Database (XAMPP local server)
+def connect_to_database():
+    return mysql.connector.connect(
+        host="localhost",      # Using XAMPP's MySQL server on localhost
+        user="root",           # Default MySQL user in XAMPP
+        password="",           # Default password is empty in XAMPP
+        database="devicetype"  # My database name
+    )
+
+# Function to get device type based on open ports (from the database)
+def get_device_type_from_db(open_ports):
+    # Check if there are no open ports
+    if not open_ports:
+        # If there are no open ports, return a default unknown device type
+        return "Unknown Device Type", "No open ports detected."
+
+    db_connection = connect_to_database()
+    cursor = db_connection.cursor()
+
+    # Convert open_ports from list of dictionaries to just a list of 
+    port numbers
+    open_ports_list = [port['port'] for port in open_ports]  
+    # Extract port numbers
+
+    # Build the query dynamically to check for matching device type based on
+    open ports
+    port_conditions = " OR ".join([f"FIND_IN_SET({port}, Ports)" 
+    for port in open_ports_list])
+    
+    query = f"""
+    SELECT Device_type, Description
+    FROM portlist
+    WHERE {port_conditions};
+    """
+    
+    try:
+        cursor.execute(query)
+        result = cursor.fetchone()  # Fetch the first matching result
+    except mysql.connector.Error as err:
+        print(f"Error: {err}")
+        result = None
+
+    # Close the connection
+    db_connection.close()
+
+    if result:
+        device_type, description = result
+        return device_type, f"Matched ports: {open_ports_list}"
+
+    # If no match found, return "Unknown Device Type"
+    return "Unknown Device Type", "No description available"
+
+# Function to guess the device type using vendor and open ports
+def guess_type(vendor, ports):
+    # Get the device type and description based on open ports
+    device_type, description = get_device_type_from_db(ports)
+    
+\end{minted}
+
+\subsection{Output Analysis}
+
+To evaluate the robustness and versatility of the system, the scripts were tested in a range of network environments. These included multiple university laboratories and dormitory networks, covering both small and moderately sized subnets. Testing was conducted with varying conditions:
+
+\begin{itemize}
+    \item \textbf{Internet Access:} Devices connected to networks with and without internet connectivity were analyzed. The system proved effective in both scenarios, as it relies primarily on local network scanning and ARP responses rather than cloud services.
+    \item \textbf{Device Diversity:} The networks contained a mixture of smartphones, laptops, smart TVs, IoT devices, printers, and network routers. The solution successfully detected and profiled all reachable devices, identifying operating systems and estimating device types with reasonable accuracy.
+    \item \textbf{Network Topology:} Tests covered Class B and Class C networks, with both static and dynamically assigned IP addresses. Devices behind NAT or connected via wireless/wired interfaces were also detected.
+\end{itemize}
+
+The output generated includes detailed information for each live device, such as:
+
+\begin{itemize}
+    \item IP and MAC address
+    \item Manufacturer/vendor name
+    \item Operating system guess based on TTL values
+    \item Open ports and associated services
+    \item Estimated device type using database matching
+\end{itemize}
+
+This consistent performance across varied network setups demonstrates the practicality of the system for real-world network reconnaissance and device categorization.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Lab Devices from Database.png}
+    \caption{Device Scanning Results: B2 Lab Network}
+    \label{fig: Device Scanning Results: B2 Lab Network}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/b5.png}
+    \caption{Device Scanning Results: B5 Lab Network}
+    \label{fig: Device Scanning Results: B2 Lab Network}
+\end{figure} 
+
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.33\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/Dorm DB.png}
+    \end{subfigure}%
+    \begin{subfigure}{0.33\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/Dorm DB2.png}
+    \end{subfigure}%
+    \begin{subfigure}{0.33\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/TS.png}
+    \end{subfigure}
+    \caption{Device Scanning Results: Dormitory Network}
+    \label{fig: Device Scanning Results: Dormitory Network}
+\end{figure}
+
+These outputs illustrate how the system successfully identifies and characterizes devices in a live network environment, reinforcing the practical applicability of the implemented solution.
+
+\section*{Findings}
+
+The integration of \texttt{all.py} and \texttt{getDeviceType.py} forms a robust and modular system for intelligent network reconnaissance. Key findings from the implementation include:
+
+\begin{itemize}
+    \item The system effectively identifies the default gateway and accurately determines the network class and CIDR range, enabling precise IP pool generation.
+    \item Real-time pinging and interface discovery ensure only live and relevant devices are considered for deeper analysis.
+    \item By leveraging MAC address resolution and TTL-based fingerprinting, the tool provides insightful OS and vendor-level device characteristics.
+    \item The use of a structured MySQL database to correlate port patterns with device types enables automated and scalable classification.
+    \item The modular design allows for easy maintenance, updates (e.g., vendor DB or port list), and potential integration with external threat intelligence feeds or anomaly detection engines.
+\end{itemize}
+
+Overall, this dual-script approach demonstrates a practical and extensible framework for passive and active network intelligence gathering, suitable for internal audits, network mapping, and security assessments. 

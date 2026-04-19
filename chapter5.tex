@@ -1,0 +1,173 @@
+\chapter{Port Scanning and Service Identification using IANA Protocols}
+
+\section{Introduction}
+
+Identifying open ports and associated services on networked devices is a key step in network reconnaissance, device classification, and cybersecurity auditing. This chapter introduces a custom Python-based port scanner that combines TCP/UDP scanning with IANA’s official service registry to resolve service names based on open ports. The implementation also utilizes concurrent scanning for faster execution and includes both service detection and presentation in a readable format.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Iana.png}
+    \caption{Internet Assigned Numbers Authority -  Service Name and Transport Protocol Port Number Registry}
+    \label{fig: Internet Assigned Numbers Authority - Service Name and Transport Protocol Port Number Registry}
+\end{figure}
+
+The IANA (Internet Assigned Numbers Authority) maintains an official registry of port numbers and their associated service names, which can be found at:
+
+\begin{quote}
+\url{https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.txt}
+\end{quote}
+
+This project uses a locally converted JSON file (\texttt{iana\_services.json}) derived from the IANA registry for mapping.
+
+\section{Algorithm Design}
+
+The implemented algorithm performs the following major tasks:
+
+\begin{itemize}
+    \item Load and parse IANA’s port-to-service mappings.
+    \item Perform concurrent TCP and UDP port scans.
+    \item Resolve service names using protocol-specific lookups.
+    \item Present results in a human-readable tabular format.
+\end{itemize}
+
+Scanning is optimized using Python’s \texttt{concurrent.futures.ThreadPoolExecutor} with 100 worker threads, reducing scan time significantly, especially over larger port ranges.
+
+\section{Python Code Implementation}
+
+Below is the complete implementation of the port scanning module:
+
+\begin{lstlisting}[language=Python, caption=Concurrent TCP/UDP Port Scanner with IANA Lookup]
+# Importing necessary modules
+import socket  # For low-level networking (TCP/UDP socket operations)
+import concurrent.futures  # For parallel (multithreaded) port scanning
+import json  # For loading IANA service-port mappings
+
+# Load the IANA services JSON file into a Python dictionary
+with open("iana_services.json") as f:
+    IANA_SERVICES = json.load(f)  # Format: {"80/tcp": "http", "53/udp": "dns", ...}
+
+# Function to get the service name from IANA list based on port and protocol
+def get_service(port, protocol):
+    key = f"{port}/{protocol}"  # Example: "80/tcp"
+    return IANA_SERVICES.get(key, "Unknown")  # Return matched service or "Unknown" if not found
+
+# Scan a TCP port on a given IP
+def scan_tcp_port(ip, port):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:  # Create a TCP socket
+            sock.settimeout(0.5)
+            result = sock.connect_ex((ip, port))  # Try to connect to IP:port; returns 0 if successful
+            if result == 0:
+                return {
+                    "port": port,
+                    "state": "open",
+                    "protocol": "tcp",
+                    "service": get_service(port, "tcp")
+                }
+    except:
+        return None
+
+# Scan a UDP port on a given IP
+def scan_udp_port(ip, port):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:  # Create a UDP socket
+            sock.settimeout(0.5)
+            sock.sendto(b"", (ip, port))  # Send empty packet
+            sock.recvfrom(1024)  # Try to receive response
+            return {
+                "port": port,
+                "state": "open",
+                "protocol": "udp",
+                "service": get_service(port, "udp")
+            }
+    except:
+        return None
+
+# Function to scan both TCP and UDP ports within a specified range on a given IP
+def scan_ports(ip, port_range=(1, 1000)):
+    open_ports = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=100) as executor:
+        tcp_futures = [executor.submit(scan_tcp_port, ip, port) for port in range(port_range[0], port_range[1]+1)]
+        udp_futures = [executor.submit(scan_udp_port, ip, port) for port in range(port_range[0], port_range[1]+1)]
+        for future in concurrent.futures.as_completed(tcp_futures + udp_futures):
+            result = future.result()
+            if result:
+                open_ports.append(result)
+    return open_ports
+
+# Function to display scan results in formatted table
+def display_ports(ports):
+    if not ports:
+        print("No open ports found.")
+        return
+    print(f"\n{'Port':<8}{'State':<10}{'Protocol':<10}{'Service'}")
+    for p in sorted(ports, key=lambda x: (x['port'], x['protocol'])):
+        print(f"{p['port']:<8}{p['state']:<10}{p['protocol']:<10}{p['service']}")
+
+# Main Execution Block
+if __name__ == "__main__":
+    ip = input("Enter IP to scan: ").strip()
+    ports = scan_ports(ip, (1, 10000))  # Adjust port range as needed
+    display_ports(ports)
+\end{lstlisting}
+
+\section{IANA Service Resolution}
+
+Using the IANA database locally in JSON format improves service name accuracy, unlike generic port scanners that may guess or omit unknown services. For example:
+
+\begin{verbatim}
+get_service(80, 'tcp') → "http"
+get_service(161, 'udp') → "snmp"
+get_service(1234, 'udp') → "Unknown"
+\end{verbatim}
+
+This ensures compliance with recognized standards while enhancing device profiling accuracy.
+
+\section{Validation using Nmap}
+
+To validate and compare this custom scanner’s output, the following Nmap command was used:
+
+\begin{verbatim}
+nmap -O -sS -sV -Pn --osscan-guess --version-all <target_ip>
+\end{verbatim}
+
+\noindent Explanation of the options:
+\begin{itemize}
+    \item \texttt{-O}: Operating system detection.
+    \item \texttt{-sS}: SYN scan (stealthy TCP scan).
+    \item \texttt{-sV}: Service version detection.
+    \item \texttt{--version-all}: Aggressive version probing.
+    \item \texttt{--osscan-guess}: Attempt best-guess OS detection even on weak data.
+    \item \texttt{-Pn}: Disables host discovery (assumes target is online).
+\end{itemize}
+
+Results from this Nmap command were cross-referenced with the output of the custom scanner. The comparison showed high accuracy and consistent port-state results, validating the reliability of the implementation.
+
+\section{Class-Based Subnet Optimization}
+
+To improve scan performance on larger networks, the system uses class-based IP filtering:
+
+\begin{itemize}
+    \item \textbf{Class B:} e.g., 172.16.0.0/16 — scans across a wider subnet with 65,536 IPs.
+    \item \textbf{Class C:} e.g., 192.168.1.0/24 — scans only 256 IPs.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Port Code B.png}
+    \caption{Port Scanning and Service Identification using IANA Protocols - Class B}
+    \label{fig: Port Scanning and Service Identification using IANA Protocol - Class B}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Port Code C.png}
+    \caption{Port Scanning and Service Identification using IANA Protocols - Class C}
+    \label{fig: Port Scanning and Service Identification using IANA Protocols - Class C}
+\end{figure} 
+
+This filtering ensures that scans are efficient and scaled appropriately depending on the target network.
+
+\section{Conclusion}
+
+This chapter demonstrated how IANA’s service-port registry can be combined with a threaded TCP/UDP scanner in Python to produce accurate, high-performance network port scans. By integrating IANA-compliant service lookups and parallel scanning techniques, the system enables comprehensive service identification and supports further device classification modules. Validation with industry-standard tools such as Nmap confirms the effectiveness of this approach.

@@ -1,0 +1,396 @@
+%!TEX root = ../thesis.tex
+
+\renewcommand{\arraystretch}{1.3}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\chapter{Comparison of Existing Network Tools for the Test Cases}
+
+\section{Motivation for Evaluating Existing Tools}
+
+In network security and network management, selecting the right tools for various tasks is critical to ensuring efficiency, security, and reliability. These tools aid in tasks such as discovering connected devices, finding open ports, fingerprinting operating systems, and performing device identification. By evaluating a variety of tools, we aim to provide a comprehensive comparison that will help in choosing the most suitable tool for each task in a network analysis process.
+
+\section{Explanation of Each Tool}
+In this section, we provide a comprehensive explanation of each network scanning and reconnaissance tool used during our analysis. For each tool, we outline its purpose, functionality, commonly used commands with brief explanations, relevant test case applications, and notable limitations. This detailed breakdown offers insights into how these tools operate in real-world scenarios and highlights their strengths and constraints within the context of network discovery and security assessments. 
+
+\subsection{Tool 1: Nmap}
+
+\noindent Nmap is a powerful open-source utility used for network discovery, security auditing, and vulnerability scanning. It provides administrators and security professionals with a detailed overview of hosts, services, OS versions, and potential security risks on a network.
+
+\noindent\textbf{Why it's used:} Nmap is primarily used for scanning large networks to identify active devices, open ports, running services, and potential security loopholes. It's widely adopted in penetration testing and network inventory processes.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo nmap -sn <Subnet>} — Performs a ping scan to quickly identify live hosts within a subnet, without scanning ports.
+    \item \texttt{sudo nmap -sV <IP Address>} — Scans open ports and attempts to determine service versions running on those ports.
+    \item \texttt{sudo nmap -O <IP Address>} — Enables OS detection to guess the remote host’s operating system using TCP/IP stack fingerprinting.
+    \item \texttt{sudo nmap -A <IP Address>} — Conducts an aggressive scan, combining OS detection, version detection, script scanning, and traceroute to provide detailed system info.
+    \item \texttt{sudo nmap -p- <IP Address>} — Scans all 65,535 ports instead of just the common ones.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Identifying live devices on a corporate LAN
+    \item Enumerating services and ports exposed to the internet
+    \item Performing OS fingerprinting to prepare for exploit attempts
+    \item Mapping network infrastructure and detecting unauthorized devices
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Can be detected and blocked by intrusion detection/prevention systems (IDS/IPS)
+    \item OS detection and service identification may be inaccurate if responses are filtered or spoofed
+    \item Aggressive scans can slow down networks or trigger security alerts
+\end{itemize}
+
+\subsection{Tool 2: Netdiscover}
+
+\noindent Netdiscover is a lightweight, passive/active ARP reconnaissance tool designed for identifying live hosts on a LAN. It is particularly useful in environments where DHCP servers are absent or when performing quick scans in connected networks.
+
+\noindent\textbf{Why it's used:} Netdiscover is used to detect active devices by listening to ARP traffic or by sending ARP requests. It helps map IP-to-MAC address relationships in a network without relying on DNS or ping.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo netdiscover -r <Subnet>} — Performs an ARP scan across a defined subnet range to detect active hosts, displaying IP addresses, MAC addresses, and vendor information.
+    \item \texttt{sudo netdiscover -p} — Enables passive mode, where the tool only listens for ARP packets without sending any, useful in stealth scenarios.
+    \item \texttt{sudo netdiscover -i eth0 -r <Subnet>} — Specifies the interface and subnet range to scan, offering better control over network discovery.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Quickly mapping devices connected to a wireless or wired LAN
+    \item Gathering MAC address information for unauthorized device detection
+    \item Reconnaissance in ethical hacking labs or CTF scenarios
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Only effective within the local subnet; cannot scan remote networks
+    \item Does not provide information about open ports, services, or OS details
+    \item May miss devices with ARP filtering or protection mechanisms
+\end{itemize}
+
+\subsection{Tool 3: Hping3}
+
+\noindent Hping3 is a versatile network tool used for crafting and sending custom TCP/IP packets. It can be used for security auditing, penetration testing, and network analysis. Hping3 supports various protocols such as TCP, UDP, ICMP, and RAW-IP, making it highly flexible for various testing scenarios.
+
+\noindent\textbf{Why it's used:} Hping3 is commonly used to test firewall rules, scan ports, and perform manual reconnaissance by sending custom packets. It can simulate various types of attacks (e.g., DoS, DDoS) and help in discovering vulnerabilities in networks.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo hping3 -1 <Subnet> --icmp} — Performs an ICMP ping scan to identify active hosts by sending ICMP echo requests to a given subnet.
+    \item \texttt{sudo hping3 -S <IP> -p 22 -c 1} — Sends a TCP SYN packet to port 22 on a target IP address to check if the port is open, often used for port scanning.
+    \item \texttt{sudo hping3 -A <IP>} — Sends a TCP ACK packet to the target to test firewall rules and determine whether a port is open or closed.
+    \item \texttt{sudo hping3 -p 80 -d 120 -S -c 100 <IP>} — Sends 100 SYN packets to port 80 with a payload size of 120 bytes, useful for simulating basic DoS attacks.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Checking if a firewall allows certain types of traffic by analyzing packet responses
+    \item Probing open TCP ports to assess the security of remote services
+    \item Simulating network attacks, such as SYN floods or DDoS, in a controlled penetration testing environment
+    \item Detecting network misconfigurations, such as incorrect firewall rules or exposed services
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Requires manual scripting for more complex attacks or tasks, making it less automated than other tools
+    \item May trigger security alerts or be blocked by advanced firewalls and IDS systems
+    \item Not suited for large-scale network scans, as it is more focused on specific packet crafting
+\end{itemize}
+
+
+\subsection{Tool 4: Arping}
+
+\noindent Arping is a network utility used to send ARP requests to a specified IP address or subnet. It helps resolve MAC addresses by utilizing ARP messages, which are commonly used for host discovery and network diagnostics within local networks.
+
+\noindent\textbf{Why it's used:} Arping is primarily used to discover hosts within the same local network segment (Layer 2) and to resolve the MAC addresses of devices by sending ARP requests. Unlike ICMP, which uses ping, Arping operates at the data link layer and can be helpful in identifying devices that may not respond to traditional pings.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo arping -c 3 <Subnet>} — Sends 3 ARP requests to the specified subnet to discover live hosts, useful for detecting devices on the local network.
+    \item \texttt{sudo arping -I eth0 -c 5 <IP Address>} — Sends 5 ARP requests from a specific interface (`eth0`), targeting a single IP address to resolve its MAC address.
+    \item \texttt{sudo arping -f <IP Address>} — Continuously sends ARP requests to a specific IP address until manually stopped, useful for tracking a device in real time.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Discovering devices on a local network by resolving their MAC addresses
+    \item Identifying network devices in environments where ICMP (ping) is blocked
+    \item Checking the availability of devices in a local segment when troubleshooting network connectivity
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Only works within the local network (Layer 2); cannot be used for devices across routers or in remote networks
+    \item Limited to discovering hosts in the same network segment—cannot detect devices beyond subnet boundaries
+\end{itemize}
+
+
+\subsection{Tool 5: Tcpdump}
+
+\noindent Tcpdump is a powerful and widely used command-line packet analyzer that allows users to capture and display network traffic in real time. It helps in network troubleshooting, security analysis, and protocol development by providing detailed insights into the packets traversing a network interface.
+
+\noindent\textbf{Why it's used:} Tcpdump is used for monitoring network traffic, capturing packets, and analyzing the data flow in real-time. It is ideal for diagnosing network problems, identifying suspicious activity, and capturing specific protocols or traffic types for further analysis.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo tcpdump -i wlp2s0 -nn arp} — Captures and displays ARP packets on the interface `wlp2s0`, helping detect devices on the local network.
+    \item \texttt{sudo tcpdump -i wlp2s0 port 80} — Captures and displays all HTTP traffic (port 80) on the interface `wlp2s0`, useful for inspecting web traffic.
+    \item \texttt{sudo tcpdump -i eth0 -w output.pcap} — Captures all network traffic on interface `eth0` and writes the captured packets to a file (`output.pcap`) for later analysis in Wireshark or other packet analysis tools.
+    \item \texttt{sudo tcpdump -i eth0 src <IP Address>} — Captures packets from a specific source IP address on the network, useful for analyzing traffic from a particular device.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Monitoring live traffic on the network to troubleshoot issues and assess data flow
+    \item Identifying operating systems and devices by passively sniffing network packets
+    \item Debugging network performance issues by analyzing the packet structure and contents
+    \item Capturing and analyzing traffic for security assessments, such as detecting unusual patterns or potential attacks
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Requires network traffic to be actively flowing; no traffic means no data to capture
+    \item Can be difficult to interpret large volumes of captured data without filtering or proper analysis
+    \item Requires root privileges to capture packets on most interfaces, which can pose a security risk if improperly used
+\end{itemize}
+
+\subsection{Tool 6: Arp-scan}
+
+\noindent Arp-scan is a fast and efficient command-line tool designed for discovering active devices on a LAN using ARP. It directly interacts with the ARP layer to identify live hosts along with their IP and MAC addresses.
+
+\noindent\textbf{Why it's used:} It is primarily used to enumerate devices within the same subnet by sending ARP requests and collecting responses. Arp-scan is especially useful in penetration testing, network inventory, and rogue device detection.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo arp-scan <Subnet>} — Scans the provided subnet (e.g., \texttt{192.168.1.0/24}) and lists all live hosts with their corresponding IP and MAC addresses.
+    \item \texttt{sudo arp-scan -I eth0 <Subnet>} — Specifies the interface (`eth0`) to use for scanning the subnet, ensuring correct packet routing in multi-interface setups.
+    \item \texttt{sudo arp-scan --localnet} — Automatically detects the local network and scans the entire subnet without needing manual IP range input.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Quick discovery of connected devices in a LAN environment
+    \item Identifying unauthorized devices or rogue hosts in the network
+    \item Gathering IP-MAC mappings for network documentation or monitoring
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Limited to local subnet; cannot scan beyond broadcast domain boundaries
+    \item May miss hosts configured to ignore ARP requests or behind certain firewalls
+\end{itemize}
+
+\subsection{Tool 7: Unicornscan}
+
+\noindent Unicornscan is an advanced asynchronous network scanner designed for information gathering and reconnaissance. It is known for its flexibility in scanning large networks and providing detailed insights into open ports and services.
+
+\noindent\textbf{Why it's used:} Unicornscan is particularly useful for conducting comprehensive TCP and UDP port scans as well as performing OS and service fingerprinting. Its ability to send customized packets makes it valuable in stealthy or specialized testing scenarios.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo unicornscan -Iv <IP>:a} — Initiates a verbose scan of all ports (`a`) on the specified target IP, displaying results interactively as they are discovered.
+    \item \texttt{sudo unicornscan -mT <IP>} — Performs a TCP connect scan to determine which ports are accepting connections.
+    \item \texttt{sudo unicornscan -mU <IP>} — Executes a UDP scan on the target IP to identify listening UDP services.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Performing stealth or asynchronous scans on large IP ranges
+    \item Detecting detailed OS and service banners from open ports
+    \item Supplementing data from faster tools like Nmap for in-depth analysis
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Typically slower than other scanners due to asynchronous nature
+    \item May generate non-standard output, requiring additional interpretation
+    \item Less commonly updated compared to more mainstream tools
+\end{itemize}
+
+
+\subsection{Tool 8: Masscan}
+
+\noindent Masscan is an extremely fast port scanner that can scan the entire Internet in minutes. It uses its own TCP/IP stack and asynchronous scanning to achieve unmatched performance.
+
+\noindent\textbf{Why it's used:} Ideal for scanning very large IP ranges and identifying open ports quickly. It is often used in preliminary reconnaissance phases to identify responsive hosts.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo masscan <Subnet> -p0-65535 --rate=1000} — Scans the full port range (0 to 65535) on the given subnet, sending 1000 packets per second. Adjust the rate to control scan speed.
+    \item \texttt{sudo masscan -p80,443 <Target-IP> --rate=500} — Scans only ports 80 and 443 on a specific host with moderate speed.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Rapid discovery of open ports on large networks
+    \item Initial assessment before detailed scans using Nmap or other tools
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Does not provide OS or service fingerprinting
+    \item Raw output may require parsing and correlation with other tools
+    \item High-speed scans may trigger intrusion detection systems (IDS)
+\end{itemize}
+
+\subsection{Tool 9: Zmap}
+
+\noindent Zmap is a high-speed open-source network scanner specifically optimized for scanning large portions of the Internet in a short period. It is designed to be simple, fast, and highly efficient.
+
+\noindent\textbf{Why it's used:} Zmap is ideal for quickly scanning massive networks or even the entire IPv4 space for a specific port or service, such as identifying HTTP servers across thousands of IPs.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sudo zmap -p 80 <Subnet>} — Scans the specified subnet for devices with port 80 (HTTP) open.
+    \item \texttt{sudo zmap -p 443 <Subnet> -o results.csv} — Scans for HTTPS (port 443) and saves the output to a CSV file.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Surveying the network for devices with web services enabled
+    \item Internet-wide research on port availability and usage
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Cannot detect service banners or OS information
+    \item Optimized for speed, not stealth — easily detected by firewalls and IDS
+    \item Limited to scanning one port per execution
+\end{itemize}
+
+\subsection{Tool 10: Nessus (Web-based)}
+
+\noindent Nessus is a widely used, professional-grade web-based vulnerability scanner developed by Tenable. It helps identify security weaknesses across systems, networks, and applications.
+
+\noindent\textbf{Why it's used:} Nessus performs comprehensive vulnerability scans, including OS and service detection, configuration issues, compliance checks, and CVE identification. It provides detailed reporting for mitigation.
+
+\noindent\textbf{Common Usage:}
+\begin{itemize}[leftmargin=*]
+    \item Launch the Nessus service via: \texttt{sudo systemctl start nessusd}
+    \item Access via browser at: \texttt{https://localhost:8834}
+    \item Create scan → Choose template → Set targets → Launch scan
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Enterprise-level vulnerability assessments
+    \item Periodic security audits of internal and external assets
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Requires login and subscription for full functionality
+    \item High resource consumption during large scans
+    \item Not ideal for stealth scanning (easily detectable)
+\end{itemize}
+
+\subsection{Tool 11: Netcat}
+
+\noindent Netcat (often abbreviated as \texttt{nc}) is a simple yet powerful command-line utility used for network debugging and testing.
+
+\noindent\textbf{Why it's used:} Netcat is commonly used for port scanning, banner grabbing, file transfer, and basic network troubleshooting. It's often referred to as the “Swiss-army knife” of networking.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{nc -zv <IP> 1-1000} — Performs a verbose port scan (zero-I/O mode) on ports 1 to 1000 to check which are open.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Quick check of open TCP ports on a target
+    \item Manual connection to test individual services
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item No built-in automation for large-scale scanning
+    \item Lacks advanced fingerprinting or reporting
+\end{itemize}
+
+\subsection{Tool 12: SNMP}
+
+\noindent Simple Network Management Protocol (SNMP) is used to collect and organize information about managed devices on IP networks.
+
+\noindent\textbf{Why it's used:} SNMP tools are used to remotely query network devices for system information, configurations, and performance metrics.
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{snmpwalk -v2c -c public <IP> sysDescr} — Retrieves a description of the system (e.g., OS version, device type) using SNMPv2c with community string “public.”
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Discover hostnames, OS info, MAC addresses, services running on routers/switches
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Requires SNMP service enabled on the target
+    \item Requires correct community string (e.g., \texttt{public})
+\end{itemize}
+
+\subsection{Tool 13: NSlookup}
+
+\noindent A DNS query tool to obtain domain name or IP address mappings.
+
+\noindent\textbf{Why it's used:} Used to troubleshoot DNS-related issues and retrieve DNS records (e.g., A, MX, CNAME).
+
+\noindent\textbf{Commands with Explanation:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{nslookup example.com} — Retrieves the IP address of the domain.
+    \item \texttt{nslookup <IP>} — Performs a reverse DNS lookup to find the domain name.
+\end{itemize}
+
+\noindent\textbf{Test Case Applications:}
+\begin{itemize}[leftmargin=*]
+    \item Verify DNS resolution
+    \item Identify misconfigured DNS entries
+\end{itemize}
+
+\noindent\textbf{Limitations:}
+\begin{itemize}[leftmargin=*]
+    \item Cannot perform network scanning or host discovery
+    \item Limited to DNS data only
+\end{itemize}
+
+\section{Comparison of Existing Tools}
+
+\begin{longtable}{|p{2.2cm}|p{1.8cm}|p{1.8cm}|p{2.1cm}|p{1.8cm}|p{1.8cm}|p{3cm}|}
+\caption{Comparison of Network Scanning Tools}\label{tab:tool-comparison} \\
+\hline
+\textbf{Tool} & \textbf{Find IPs of Connected Devices?} & \textbf{Convert IP to MAC Address?} & \textbf{Find Open Ports \& Services?} & \textbf{OS Fingerprinting?} & \textbf{Device Fingerprinting?} & \textbf{Comment} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Tool} & \textbf{Find IPs of Connected Devices?} & \textbf{Convert IP to MAC Address?} & \textbf{Find Open Ports \& Services?} & \textbf{OS Fingerprinting?} & \textbf{Device Fingerprinting?} & \textbf{Comment} \\
+\hline
+\endhead
+
+Nmap & Yes & Yes (local only) & Yes & Partial (remote too) & Partial & Uses ARP and TCP/IP analysis. Detection may fail if ports are filtered or firewalls block responses, limiting OS and service fingerprinting.\\
+\hline
+Netdiscover & Yes & Yes (local only) & No & No & No & Passive/semi-passive ARP tool for discovering IPs and MACs on the local subnet. \\
+\hline
+Hping3 & Partial (with ICMP/TCP scans) & Yes (with ARP) & Partial & No & No & Advanced packet crafting tool; requires manual scripting for full scanning capabilities. \\
+\hline
+Arping & Partial & Yes (local only) & No & No & No & Uses ARP to find local devices; limited to Layer 2 and local subnet only. \\
+\hline
+Tcpdump & Yes (sniffed) & Yes (via ARP) & Yes (if traffic flows) & Yes (passive) & Yes (passive) & Reads live traffic for deep analysis; needs real packets to detect OS/devices. \\
+\hline
+Arp-scan & Yes & Yes & No & No & No & ARP-based tool for local network discovery and MAC identification only. \\
+\hline
+Unicornscan & Yes & Yes (less reliable) & Yes & Yes & No & Uses multiple scanning techniques for detailed network mapping; slower but provides better fingerprinting. \\
+\hline
+Masscan & Yes & No & Yes & No & No & Very fast TCP port scanner; lacks OS and device fingerprinting. \\
+\hline
+Zmap & Yes & No & Yes & No & No & Fast scanner for IP and port discovery; no fingerprinting support. \\
+\hline
+Nessus (Web-based) & Yes & Yes (if creds allowed) & Yes & Yes & Yes & Advanced vulnerability scanner with deep network discovery. \\
+\hline
+Netcat & No & No & Yes & No & No & Primarily used for testing network connections and ports. \\
+\hline
+SNMP & Yes & Yes & Partial & Yes & Yes & Useful for querying network devices for configuration and system information. \\
+\hline
+NSlookup & No & No & No & No & No & Used for performing DNS lookups. \\
+\hline
+\end{longtable}
